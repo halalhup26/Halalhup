@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ሃላል ሃብ | Halal Hub</title>
+  <style>
+    :root {
+      --primary-green: #0a4d2e;
+      --dark-green: #06331e;
+      --gold: #d4af37;
+      --light-bg: #f4f7f5;
+      --text-dark: #1f2937;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--light-bg);
+      color: var(--text-dark);
+      line-height: 1.6;
+    }
+
+    header {
+      background-color: var(--primary-green);
+      color: var(--white);
+      padding: 1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--gold);
+    }
+
+    .logo {
+      font-size: 1.35rem;
+      font-weight: bold;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .logo-badge {
+      width: 32px;
+      height: 32px;
+      background-color: var(--gold);
+      color: var(--dark-green);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1rem;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--primary-green), var(--dark-green));
+      color: var(--white);
+      text-align: center;
+      padding: 3rem 1.25rem;
+    }
+
+    .hero h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.75rem;
+      color: var(--gold);
+    }
+
+    .hero p {
+      font-size: 1rem;
+      max-width: 500px;
+      margin: 0 auto 1.5rem;
+      opacity: 0.95;
+    }
+
+    .btn {
+      display: inline-block;
+      background-color: var(--gold);
+      color: var(--dark-green);
+      padding: 0.75rem 1.75rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background-color: var(--white);
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      border-top: 4px solid var(--primary-green);
+    }
+
+    .card h3 {
+      color: var(--primary-green);
+      margin-bottom: 0.5rem;
+      font-size: 1.1rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      background-color: var(--dark-green);
+      color: var(--white);
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <span class="logo-badge">ሃ</span>
+      <span>ሃላል ሃብ | Halal Hub</span>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>ሁሉንም ቢዝነሶች የሚያገናኝ ዓለም አቀፍ መድረክ</h1>
+    <p>ሻጮችን እና ገዢዎችን በአስተማማኝ፣ ፍትሃዊ እና ግልጽ በሆነ የግብይት ስርዓት የሚያገናኝ የB2B እና B2C ገበያ።</p>
+    <a href="#features" class="btn">አገልግሎቶችን ይመልከቱ</a>
+  </section>
+
+  <main class="container" id="features">
+    <div class="card-grid">
+      <div class="card">
+        <h3>ፍትሃዊ የኮሚሽን ስርዓት</h3>
+        <p>የአገልግሎት ክፍያ በገዢው እና በሻጩ መካከል እኩል የሚከፋፈል ግልጽ የሆነ የክፍያ ህግ።</p>
+      </div>
+      <div class="card">
+        <h3>ፈጣን እና ደህንነቱ የተጠበቀ</h3>
+        <p>ቀጥተኛ የግብይት ማሳወቂያዎች እና የተጠበቀ የአስተዳዳሪ (Admin) መቆጣጠሪያ ስርዓት።</p>
+      </div>
+      <div class="card">
+        <h3>ሁሉንም ዘርፍ የሚያካትት</h3>
+        <p>ከአነስተኛ ንግድ እስከ ትላልቅ ድርጅቶች ድረስ ሁሉም ዓይነት ቢዝነሶች የሚገበያዩበት መድረክ።</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 ሃላል ሃብ (Halal Hub) - ሁሉም መብቶች የተጠበቁ ናቸው።</p>
+  </footer>
+
+</body>
+</html>
