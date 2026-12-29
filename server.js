@@ -75,6 +75,70 @@ app.put('/api/settings', async (req, res) => {
   }
 });
 
+app.post('/api/orders', async (req, res) => {
+  const buyerId = Number(req.body.buyer_id);
+  const sellerId = Number(req.body.seller_id);
+  const productId = Number(req.body.product_id);
+  const quantity = Number(req.body.quantity || 1);
+
+  if (!buyerId || !sellerId || !productId || quantity <= 0) {
+    return res.status(400).json({ ok: false, error: 'Invalid order input' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const prodRes = await client.query(
+      'SELECT id, price FROM products WHERE id = $1',
+      [productId]
+    );
+    if (prodRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ ok: false, error: 'Product not found' });
+    }
+
+    const settingsRes = await client.query(
+      'SELECT buyer_commission_percent, seller_commission_percent FROM platform_settings WHERE id = 1'
+    );
+    const settings = settingsRes.rows[0] || {
+      buyer_commission_percent: 0,
+      seller_commission_percent: 0,
+    };
+
+    const unitPrice = Number(prodRes.rows[0].price);
+    const subtotal = unitPrice * quantity;
+    const buyerFee = (subtotal * Number(settings.buyer_commission_percent)) / 100;
+    const sellerFee = (subtotal * Number(settings.seller_commission_percent)) / 100;
+    const buyerTotal = subtotal + buyerFee;
+    const sellerPayout = subtotal - sellerFee;
+    const platformRevenue = buyerFee + sellerFee;
+
+    const orderRes = await client.query(
+      `INSERT INTO orders (
+         buyer_id, seller_id, product_id, quantity,
+         subtotal, buyer_commission_amount, seller_commission_amount,
+         buyer_total, seller_payout, platform_revenue, status
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending')
+       RETURNING *`,
+      [
+        buyerId, sellerId, productId, quantity,
+        subtotal, buyerFee, sellerFee,
+        buyerTotal, sellerPayout, platformRevenue,
+      ]
+    );
+
+    await client.query('COMMIT');
+    return res.status(201).json({ ok: true, order: orderRes.rows[0] });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    return res.status(500).json({ ok: false, error: err.message });
+  } finally {
+    client.release();
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
