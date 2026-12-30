@@ -23,8 +23,8 @@ app.get('/health', (req, res) => {
 
 app.get('/health/db', async (req, res) => {
   try {
-    const result = await pool.query('SELECT NOW()');
-    res.json({ ok: true, dbTime: result.rows[0].now });
+    const result = await pool.query('SELECT NOW() AS db_time');
+    res.json({ ok: true, dbTime: result.rows[0]?.db_time });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -32,7 +32,7 @@ app.get('/health/db', async (req, res) => {
 
 app.get('/api/products', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM products ORDER BY id DESC');
+    const result = await pool.query('SELECT * FROM products');
     res.json({ ok: true, products: result.rows });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -58,7 +58,7 @@ app.put('/api/settings', async (req, res) => {
   const seller = Number(req.body.seller_commission_percent);
 
   if (Number.isNaN(buyer) || Number.isNaN(seller)) {
-    return res.status(400).json({ ok: false, error: 'Invalid commission values' });
+    return res.status(400).json({ ok: false, error: 'Invalid commission percentages' });
   }
 
   try {
@@ -90,10 +90,11 @@ app.post('/api/orders', async (req, res) => {
     !Number.isFinite(quantity) ||
     quantity <= 0
   ) {
-    return res.status(400).json({ ok: false, error: 'Invalid order input' });
+    return res.status(400).json({ ok: false, error: 'Invalid request payload' });
   }
 
   const client = await pool.connect();
+
   try {
     await client.query('BEGIN');
 
@@ -110,6 +111,7 @@ app.post('/api/orders', async (req, res) => {
     const settingsRes = await client.query(
       'SELECT buyer_commission_percent, seller_commission_percent FROM platform_settings WHERE id = 1'
     );
+
     const settings = settingsRes.rows[0] || {
       buyer_commission_percent: 3,
       seller_commission_percent: 3,
@@ -117,8 +119,8 @@ app.post('/api/orders', async (req, res) => {
 
     const unitPrice = Number(prodRes.rows[0].price);
     const subtotal = Number((unitPrice * quantity).toFixed(2));
-    const buyerPercent = Number(settings.buyer_commission_percent ?? 3);
-    const sellerPercent = Number(settings.seller_commission_percent ?? 3);
+    const buyerPercent = Number(settings.buyer_commission_percent);
+    const sellerPercent = Number(settings.seller_commission_percent);
 
     const buyerFee = Number(((subtotal * buyerPercent) / 100).toFixed(2));
     const sellerFee = Number(((subtotal * sellerPercent) / 100).toFixed(2));
@@ -128,23 +130,39 @@ app.post('/api/orders', async (req, res) => {
 
     const orderRes = await client.query(
       `INSERT INTO orders (
-        buyer_id, seller_id, product_id, quantity,
-        subtotal, buyer_commission_amount, seller_commission_amount,
-        buyer_total, seller_payout, platform_revenue, status
+        buyer_id,
+        seller_id,
+        product_id,
+        quantity,
+        unit_price,
+        subtotal,
+        buyer_commission_rate,
+        seller_commission_rate,
+        buyer_commission_amount,
+        seller_commission_amount,
+        buyer_total,
+        seller_payout,
+        platform_revenue,
+        total_amount,
+        status
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending')
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'pending')
       RETURNING *`,
       [
         buyerId,
         sellerId,
         productId,
         quantity,
+        unitPrice,
         subtotal,
+        buyerPercent,
+        sellerPercent,
         buyerFee,
         sellerFee,
         buyerTotal,
         sellerPayout,
         platformRevenue,
+        buyerTotal,
       ]
     );
 
@@ -159,5 +177,5 @@ app.post('/api/orders', async (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`Server listening on port ${PORT}`);
 });
