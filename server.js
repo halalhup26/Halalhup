@@ -175,7 +175,113 @@ app.post('/api/orders', async (req, res) => {
     client.release();
   }
 });
+app.post('/api/videos', async (req, res) => {
+  const productId = String(req.body.product_id || '');
+  const sellerId = String(req.body.seller_id || '');
+  const videoUrl = String(req.body.video_url || '').trim();
+  const thumbnailUrl = req.body.thumbnail_url ? String(req.body.thumbnail_url).trim() : null;
+  const durationSeconds = Number(req.body.duration_seconds);
 
+  if (
+    !uuidRegex.test(productId) ||
+    !uuidRegex.test(sellerId) ||
+    !videoUrl ||
+    !Number.isInteger(durationSeconds) ||
+    durationSeconds <= 0 ||
+    durationSeconds > 60
+  ) {
+    return res.status(400).json({
+      ok: false,
+      error: 'Invalid payload. Video duration must be an integer between 1 and 60 seconds.',
+    });
+  }
+
+  try {
+    const prodCheck = await pool.query('SELECT id FROM products WHERE id = $1', [productId]);
+    if (prodCheck.rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Product not found' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO product_videos (
+         product_id,
+         seller_id,
+         video_url,
+         thumbnail_url,
+         duration_seconds,
+         moderation_status
+       )
+       VALUES ($1, $2, $3, $4, $5, 'pending')
+       RETURNING *`,
+      [productId, sellerId, videoUrl, thumbnailUrl, durationSeconds]
+    );
+
+    return res.status(201).json({ ok: true, video: result.rows[0] });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get('/api/videos', async (req, res) => {
+  const requestedStatus = String(req.query.status || 'approved');
+  const adminKey = req.headers['x-admin-key'];
+
+  if (requestedStatus !== 'approved') {
+    if (!process.env.ADMIN_KEY || adminKey !== process.env.ADMIN_KEY) {
+      return res.status(401).json({ ok: false, error: 'Unauthorized' });
+    }
+  }
+
+  if (!['pending', 'approved', 'rejected'].includes(requestedStatus)) {
+    return res.status(400).json({ ok: false, error: 'Invalid status filter' });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT * FROM product_videos
+       WHERE moderation_status = $1
+       ORDER BY created_at DESC`,
+      [requestedStatus]
+    );
+    return res.json({ ok: true, videos: result.rows });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.patch('/api/videos/:id/moderate', async (req, res) => {
+  const adminKey = req.headers['x-admin-key'];
+  if (!process.env.ADMIN_KEY || adminKey !== process.env.ADMIN_KEY) {
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+
+  const videoId = String(req.params.id || '');
+  const status = String(req.body.moderation_status || '');
+  const rejectionReason = req.body.rejection_reason ? String(req.body.rejection_reason).trim() : null;
+
+  if (!uuidRegex.test(videoId) || !['approved', 'rejected'].includes(status)) {
+    return res.status(400).json({ ok: false, error: 'Invalid video id or status' });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE product_videos
+       SET moderation_status = $1,
+           rejection_reason = $2
+       WHERE id = $3
+       RETURNING *`,
+      [status, status === 'rejected' ? rejectionReason : null, videoId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Video not found' });
+    }
+
+    return res.json({ ok: true, video: result.rows[0] });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
