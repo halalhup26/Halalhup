@@ -176,20 +176,27 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 app.post('/api/videos', async (req, res) => {
-  const productId = String(req.body.product_id || '');
-  const sellerId = String(req.body.seller_id || '');
+  const productId = String(req.body.product_id || '').trim();
+  const sellerId = String(req.body.seller_id || '').trim();
   const videoUrl = String(req.body.video_url || '').trim();
   const thumbnailUrl = req.body.thumbnail_url ? String(req.body.thumbnail_url).trim() : null;
   const durationSeconds = Number(req.body.duration_seconds);
 
-  if (
-    !uuidRegex.test(productId) ||
-    !uuidRegex.test(sellerId) ||
-    !videoUrl ||
-    !Number.isInteger(durationSeconds) ||
-    durationSeconds <= 0 ||
-    durationSeconds > 60
-  ) {
+  if (!uuidRegex.test(productId) || !uuidRegex.test(sellerId)) {
+    return res.status(400).json({
+      ok: false,
+      error: 'Invalid product_id or seller_id UUID format.',
+    });
+  }
+
+  if (!videoUrl) {
+    return res.status(400).json({
+      ok: false,
+      error: 'video_url is required.',
+    });
+  }
+
+  if (!Number.isInteger(durationSeconds) || durationSeconds <= 0 || durationSeconds > 60) {
     return res.status(400).json({
       ok: false,
       error: 'Invalid payload. Video duration must be an integer between 1 and 60 seconds.',
@@ -221,7 +228,6 @@ app.post('/api/videos', async (req, res) => {
     return res.status(500).json({ ok: false, error: err.message });
   }
 });
-
 app.get('/api/videos', async (req, res) => {
   const requestedStatus = String(req.query.status || 'approved');
   const adminKey = req.headers['x-admin-key'];
