@@ -11,6 +11,8 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
 });
 
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 app.get('/', (req, res) => {
   res.json({ status: 'ok', service: 'Halalhup' });
 });
@@ -22,7 +24,7 @@ app.get('/health', (req, res) => {
 app.get('/health/db', async (req, res) => {
   try {
     const result = await pool.query('SELECT NOW()');
-    res.json({ ok: true, dbTime: result.rows[0] });
+    res.json({ ok: true, dbTime: result.rows[0].now });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -30,7 +32,7 @@ app.get('/health/db', async (req, res) => {
 
 app.get('/api/products', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM products');
+    const result = await pool.query('SELECT * FROM products ORDER BY id DESC');
     res.json({ ok: true, products: result.rows });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -39,8 +41,8 @@ app.get('/api/products', async (req, res) => {
 
 app.get('/api/settings', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM platform_settings');
-    res.json({ ok: true, settings: result.rows });
+    const result = await pool.query('SELECT * FROM platform_settings WHERE id = 1');
+    res.json({ ok: true, settings: result.rows[0] || null });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
@@ -55,7 +57,7 @@ app.put('/api/settings', async (req, res) => {
   const buyer = Number(req.body.buyer_commission_percent);
   const seller = Number(req.body.seller_commission_percent);
 
-  if (Number.isNaN(buyer) || Number.isNaN(seller) || buyer < 0 || seller < 0) {
+  if (Number.isNaN(buyer) || Number.isNaN(seller)) {
     return res.status(400).json({ ok: false, error: 'Invalid commission values' });
   }
 
@@ -76,15 +78,20 @@ app.put('/api/settings', async (req, res) => {
 });
 
 app.post('/api/orders', async (req, res) => {
-  const buyerId = String(req.body.buyer_id || '').trim();
-const sellerId = String(req.body.seller_id || '').trim();
-const productId = String(req.body.product_id || '').trim();
-const quantity = Number(req.body.quantity);
+  const buyerId = String(req.body.buyer_id || '');
+  const sellerId = String(req.body.seller_id || '');
+  const productId = String(req.body.product_id || '');
+  const quantity = Number(req.body.quantity);
 
-const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-if (!uuidRegex.test(buyerId) || !uuidRegex.test(sellerId) || !uuidRegex.test(productId) || !Number.isFinite(quantity) || quantity <= 0) {
-  return res.status(400).json({ ok: false, error: 'Invalid order input' });
-}
+  if (
+    !uuidRegex.test(buyerId) ||
+    !uuidRegex.test(sellerId) ||
+    !uuidRegex.test(productId) ||
+    !Number.isFinite(quantity) ||
+    quantity <= 0
+  ) {
+    return res.status(400).json({ ok: false, error: 'Invalid order input' });
+  }
 
   const client = await pool.connect();
   try {
@@ -94,6 +101,7 @@ if (!uuidRegex.test(buyerId) || !uuidRegex.test(sellerId) || !uuidRegex.test(pro
       'SELECT id, price FROM products WHERE id = $1',
       [productId]
     );
+
     if (prodRes.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ ok: false, error: 'Product not found' });
@@ -103,30 +111,40 @@ if (!uuidRegex.test(buyerId) || !uuidRegex.test(sellerId) || !uuidRegex.test(pro
       'SELECT buyer_commission_percent, seller_commission_percent FROM platform_settings WHERE id = 1'
     );
     const settings = settingsRes.rows[0] || {
-      buyer_commission_percent: 0,
-      seller_commission_percent: 0,
+      buyer_commission_percent: 3,
+      seller_commission_percent: 3,
     };
 
     const unitPrice = Number(prodRes.rows[0].price);
-    const subtotal = unitPrice * quantity;
-    const buyerFee = (subtotal * Number(settings.buyer_commission_percent)) / 100;
-    const sellerFee = (subtotal * Number(settings.seller_commission_percent)) / 100;
-    const buyerTotal = subtotal + buyerFee;
-    const sellerPayout = subtotal - sellerFee;
-    const platformRevenue = buyerFee + sellerFee;
+    const subtotal = Number((unitPrice * quantity).toFixed(2));
+    const buyerPercent = Number(settings.buyer_commission_percent ?? 3);
+    const sellerPercent = Number(settings.seller_commission_percent ?? 3);
+
+    const buyerFee = Number(((subtotal * buyerPercent) / 100).toFixed(2));
+    const sellerFee = Number(((subtotal * sellerPercent) / 100).toFixed(2));
+    const buyerTotal = Number((subtotal + buyerFee).toFixed(2));
+    const sellerPayout = Number((subtotal - sellerFee).toFixed(2));
+    const platformRevenue = Number((buyerFee + sellerFee).toFixed(2));
 
     const orderRes = await client.query(
       `INSERT INTO orders (
-         buyer_id, seller_id, product_id, quantity,
-         subtotal, buyer_commission_amount, seller_commission_amount,
-         buyer_total, seller_payout, platform_revenue, status
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending')
-       RETURNING *`,
+        buyer_id, seller_id, product_id, quantity,
+        subtotal, buyer_commission_amount, seller_commission_amount,
+        buyer_total, seller_payout, platform_revenue, status
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'pending')
+      RETURNING *`,
       [
-        buyerId, sellerId, productId, quantity,
-        subtotal, buyerFee, sellerFee,
-        buyerTotal, sellerPayout, platformRevenue,
+        buyerId,
+        sellerId,
+        productId,
+        quantity,
+        subtotal,
+        buyerFee,
+        sellerFee,
+        buyerTotal,
+        sellerPayout,
+        platformRevenue,
       ]
     );
 
