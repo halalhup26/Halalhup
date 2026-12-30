@@ -76,14 +76,15 @@ app.put('/api/settings', async (req, res) => {
 });
 
 app.post('/api/orders', async (req, res) => {
-  const buyerId = Number(req.body.buyer_id);
-  const sellerId = Number(req.body.seller_id);
-  const productId = Number(req.body.product_id);
-  const quantity = Number(req.body.quantity || 1);
+  const buyerId = String(req.body.buyer_id || '').trim();
+const sellerId = String(req.body.seller_id || '').trim();
+const productId = String(req.body.product_id || '').trim();
+const quantity = Number(req.body.quantity);
 
-  if (!buyerId || !sellerId || !productId || quantity <= 0) {
-    return res.status(400).json({ ok: false, error: 'Invalid order input' });
-  }
+const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+if (!uuidRegex.test(buyerId) || !uuidRegex.test(sellerId) || !uuidRegex.test(productId) || !Number.isFinite(quantity) || quantity <= 0) {
+  return res.status(400).json({ ok: false, error: 'Invalid order input' });
+}
 
   const client = await pool.connect();
   try {
