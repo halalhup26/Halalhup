@@ -288,7 +288,7 @@ app.patch('/api/videos/:id/moderate', async (req, res) => {
     return res.status(500).json({ ok: false, error: err.message });
   }
 });
-const createAdminRoutes = require("../adminRoutes");
+const createAdminRoutes = require("./adminRoutes");
 app.use(createAdminRoutes(pool));
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
