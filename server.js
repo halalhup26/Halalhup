@@ -5,7 +5,10 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 
 app.use(express.json());
-
+app.use(express.static(__dirname));
+app.get('/admin-payouts.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'admin-payouts.html'));
+});
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
