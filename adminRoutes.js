@@ -1,1 +1,50 @@
+const express = require("express");
 
+function createAdminRoutes(pool) {
+  const router = express.Router();
+
+  router.get("/payouts-summary", async (req, res) => {
+    try {
+      const result = await pool.query(`
+        SELECT
+          COALESCE(SUM(amount), 0) AS total_payouts,
+          COUNT(*) AS payout_count
+        FROM seller_payouts
+      `);
+      res.json({ ok: true, summary: result.rows[0] });
+    } catch (err) {
+      console.error("payouts-summary error:", err);
+      res.status(500).json({ ok: false, error: "Failed to load payouts summary" });
+    }
+  });
+
+  router.post("/mark-paid", async (req, res) => {
+    const { payoutId } = req.body;
+    if (!payoutId) {
+      return res.status(400).json({ ok: false, error: "payoutId is required" });
+    }
+
+    try {
+      const result = await pool.query(
+        `UPDATE seller_payouts
+         SET status = 'paid', paid_at = NOW()
+         WHERE id = $1
+         RETURNING *`,
+        [payoutId]
+      );
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({ ok: false, error: "Payout not found" });
+      }
+
+      res.json({ ok: true, payout: result.rows[0] });
+    } catch (err) {
+      console.error("mark-paid error:", err);
+      res.status(500).json({ ok: false, error: "Failed to mark payout as paid" });
+    }
+  });
+
+  return router;
+}
+
+module.exports = createAdminRoutes;
