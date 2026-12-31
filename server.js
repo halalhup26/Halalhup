@@ -292,7 +292,7 @@ app.patch('/api/videos/:id/moderate', async (req, res) => {
   }
 });
 const createAdminRoutes = require("./adminRoutes");
-app.use(createAdminRoutes(pool));
+app.use("/api/admin", createAdminRoutes(pool));
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
