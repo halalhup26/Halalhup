@@ -3,6 +3,19 @@ const express = require("express");
 function createAdminRoutes(pool) {
   const router = express.Router();
 
+  router.get("/payouts", async (req, res) => {
+    try {
+      const result = await pool.query(
+  `SELECT * FROM seller_payouts ORDER BY id DESC`
+      );
+      );
+      res.json({ ok: true, payouts: result.rows });
+    } catch (err) {
+      console.error("payouts error:", err);
+      res.status(500).json({ ok: false, error: err.message });
+    }
+  });
+
   router.get("/payouts-summary", async (req, res) => {
     try {
       const result = await pool.query(`
@@ -14,7 +27,7 @@ function createAdminRoutes(pool) {
       res.json({ ok: true, summary: result.rows[0] });
     } catch (err) {
       console.error("payouts-summary error:", err);
-      res.status(500).json({ ok: false, error: "Failed to load payouts summary" });
+      res.status(500).json({ ok: false, error: err.message });
     }
   });
 
@@ -40,7 +53,7 @@ function createAdminRoutes(pool) {
       res.json({ ok: true, payout: result.rows[0] });
     } catch (err) {
       console.error("mark-paid error:", err);
-      res.status(500).json({ ok: false, error: "Failed to mark payout as paid" });
+      res.status(500).json({ ok: false, error: err.message });
     }
   });
 
