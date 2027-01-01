@@ -5,9 +5,14 @@ function createAdminRoutes(pool) {
 
   router.get("/payouts", async (req, res) => {
     try {
-      const result = await pool.query(
-        "SELECT * FROM seller_payouts ORDER BY id DESC"
-      );
+const result = await pool.query(`
+        SELECT
+          sp.*,
+          COALESCE(s.name, sp.seller_id::text) AS seller_name
+        FROM seller_payouts sp
+        LEFT JOIN sellers s ON s.id = sp.seller_id
+        ORDER BY sp.created_at DESC
+      `);
       res.json({ ok: true, payouts: result.rows });
     } catch (err) {
       console.error("payouts error:", err);
