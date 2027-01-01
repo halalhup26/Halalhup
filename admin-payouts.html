@@ -226,24 +226,55 @@ list.forEach((item) => {
 
       msg.textContent = t("error");
     }
+list.forEach((item) => {
+        const payoutId = item.id ?? "";
+        const id = item.seller_id ?? "";
+        const seller = item.seller_name ?? item.seller_id ?? "-";
+        const amount = Number(item.net_payout ?? item.amount ?? 0).toFixed(2);
+        const status = item.status ?? "pending";
+        const pending =
+          item.pending_amount ?? (status === "pending" ? amount : "0.00");
+        const paid =
+          item.paid_amount ?? (status === "paid" ? amount : "0.00");
+        const canPay = Boolean(payoutId) && status !== "paid";
 
-    async function markPaid(sellerId) {
-      const msg = document.getElementById("msg");
-      try {
-        const res = await fetch(`${API_BASE}/api/admin/mark-paid`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ seller_id: sellerId, payoutId: sellerId })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        msg.textContent = t("updated");
-        loadPayouts();
-      } catch (e) {
-        msg.textContent = `${t("error")} (${e.message})`;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${seller}</td>
+          <td>${pending}</td>
+          <td>${paid}</td>
+          <td class="status">${status}</td>
+          <td>
+    <button type="button" ${canPay ? "" : "disabled"} onclick="markPaid('${payoutId}')">
+              ${t("markPaid")}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      return;
+    } catch (_) {}
+  }
+
+  msg.textContent = t("error");
+}
+
+async function markPaid(payoutId) {
+  const msg = document.getElementById("msg");
+  if (!payoutId) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/admin/mark-paid`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payoutId })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    msg.textContent = t("updated");
+    loadPayouts();
+  } catch (e) {
+    msg.textContent = `${t("error")} (${e.message})`;
+  }
       }
-    }
-
-    renderLang();
   </script>
 </body>
 </html>
