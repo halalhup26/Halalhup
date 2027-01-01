@@ -1,13 +1,13 @@
 const express = require("express");
 
-function createAdminRoutes(pool) {
+function createAdmin
+  Routes(pool) {
   const router = express.Router();
 
   router.get("/payouts", async (req, res) => {
     try {
       const result = await pool.query(
-  `SELECT * FROM seller_payouts ORDER BY id DESC`
-      );
+  "SELECT * FROM seller_payouts ORDER BY id DESC"
       );
       res.json({ ok: true, payouts: result.rows });
     } catch (err) {
@@ -17,13 +17,14 @@ function createAdminRoutes(pool) {
   });
 
   router.get("/payouts-summary", async (req, res) => {
+                                                      
     try {
-      const result = await pool.query(`
-        SELECT
-          COALESCE(SUM(amount), 0) AS total_payouts,
-          COUNT(*) AS payout_count
-        FROM seller_payouts
-      `);
+      const result = await pool.query(
+        `SELECT
+           COALESCE(SUM(amount), 0) AS total_payouts,
+           COUNT(*) AS payout_count
+         FROM seller_payouts`
+      );
       res.json({ ok: true, summary: result.rows[0] });
     } catch (err) {
       console.error("payouts-summary error:", err);
