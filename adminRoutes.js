@@ -1,11 +1,31 @@
 const express = require("express");
 
+function requireAdmin(req, res, next) {
+  const token =
+    req.headers["x-admin-token"] ||
+    req.headers["x-admin-key"] ||
+    (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
+
+  const expectedKey = process.env.ADMIN_KEY;
+  const expectedPass = process.env.ADMIN_PASSWORD;
+
+  const isValid =
+    (expectedKey && token === expectedKey) ||
+    (expectedPass && token === expectedPass);
+
+  if (!isValid) {
+    return res.status(401).json({ error: "Unauthorized: admin access required" });
+  }
+  next();
+}
+
 function createAdminRoutes(pool) {
   const router = express.Router();
+  router.use(requireAdmin);
 
   router.get("/payouts", async (req, res) => {
     try {
-  const result = await pool.query(`
+      const result = await pool.query(`
         SELECT
           sp.*,
           COALESCE(
@@ -28,14 +48,14 @@ function createAdminRoutes(pool) {
 
   router.get("/payouts-summary", async (req, res) => {
     try {
-      const result = await pool.query(
-        `SELECT
-           COALESCE(SUM(net_payout), 0) AS total_payouts,
-           COALESCE(SUM(gross_amount), 0) AS total_gross,
-           COALESCE(SUM(commission_deducted), 0) AS total_commission,
-           COUNT(*) AS payout_count
-         FROM seller_payouts`
-      );
+      const result = await pool.query(`
+        SELECT
+          COALESCE(SUM(net_payout), 0) AS total_payouts,
+          COALESCE(SUM(gross_amount), 0) AS total_gross,
+          COALESCE(SUM(commission_deducted), 0) AS total_commission,
+          COUNT(*) AS payout_count
+        FROM seller_payouts
+      `);
       res.json({ ok: true, summary: result.rows[0] });
     } catch (err) {
       console.error("payouts-summary error:", err);
