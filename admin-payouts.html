@@ -195,28 +195,31 @@
           }
 
           msg.textContent = "";
-          list.forEach((item) => {
-            const id = item.seller_id ?? item.id ?? item.payout_id ?? "";
-            const seller = item.seller_name ?? item.seller ?? (id ? `#${id}` : "Summary");
-            const pending = item.pending_amount ?? item.pending ?? 0;
-            const paid = item.paid_amount ?? item.total_payouts ?? item.paid ?? 0;
-            const status = item.status ?? (Number(pending) > 0 ? "pending" : "paid");
-            const canPay = Boolean(id) && Number(pending) > 0;
+list.forEach((item) => {
+          const id = item.seller_id ?? item.id ?? "";
+          const seller = item.seller_name ?? item.seller_id ?? "-";
+          const amount = Number(item.net_payout ?? item.amount ?? 0).toFixed(2);
+          const status = item.status ?? "pending";
+          const pending =
+            item.pending_amount ?? (status === "pending" ? amount : "0.00");
+          const paid =
+            item.paid_amount ?? (status === "paid" ? amount : "0.00");
+          const canPay = Boolean(id) && status !== "paid";
 
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-              <td>${seller}</td>
-              <td>${pending}</td>
-              <td>${paid}</td>
-              <td class="status">${status}</td>
-              <td>
-                <button type="button" ${canPay ? "" : "disabled"} onclick="markPaid('${id}')">
-                  ${t("markPaid")}
-                </button>
-              </td>
-            `;
-            tbody.appendChild(tr);
-          });
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${seller}</td>
+            <td>${pending}</td>
+            <td>${paid}</td>
+            <td class="status">${status}</td>
+            <td>
+              <button type="button" ${canPay ? `onclick="markPaid('${id}')"` : "disabled"}>
+                ${t("markPaid")}
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
           return;
         } catch (_) {}
       }
