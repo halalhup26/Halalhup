@@ -1,7 +1,6 @@
 const express = require("express");
 
-function createAdmin
-  Routes(pool) {
+function createAdminRoutes(pool) {
   const router = express.Router();
 
   router.get("/payouts", async (req, res) => {
