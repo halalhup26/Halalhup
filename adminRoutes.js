@@ -5,10 +5,16 @@ function createAdminRoutes(pool) {
 
   router.get("/payouts", async (req, res) => {
     try {
-const result = await pool.query(`
+  const result = await pool.query(`
         SELECT
           sp.*,
-          COALESCE(s.name, sp.seller_id::text) AS seller_name
+          COALESCE(
+            to_jsonb(s)->>'business_name',
+            to_jsonb(s)->>'name',
+            to_jsonb(s)->>'full_name',
+            to_jsonb(s)->>'store_name',
+            sp.seller_id::text
+          ) AS seller_name
         FROM seller_payouts sp
         LEFT JOIN sellers s ON s.id = sp.seller_id
         ORDER BY sp.created_at DESC
