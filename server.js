@@ -13,6 +13,25 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
 });
+function requireAdmin(req, res, next) {
+  
+  const token =
+    req.headers['x-admin-token'] ||
+    req.headers['x-admin-key'] ||
+    (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+
+  const expectedKey = process.env.ADMIN_KEY;
+  const expectedPass = process.env.ADMIN_PASSWORD;
+
+  const isValid =
+    (expectedKey && token === expectedKey) ||
+    (expectedPass && token === expectedPass);
+
+  if (!isValid) {
+    return res.status(401).json({ error: 'Unauthorized: admin access required' });
+  }
+  next();
+}
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
