@@ -6,7 +6,7 @@ function createAdminRoutes(pool) {
   router.get("/payouts", async (req, res) => {
     try {
       const result = await pool.query(
-  "SELECT * FROM seller_payouts ORDER BY id DESC"
+        "SELECT * FROM seller_payouts ORDER BY id DESC"
       );
       res.json({ ok: true, payouts: result.rows });
     } catch (err) {
@@ -16,11 +16,12 @@ function createAdminRoutes(pool) {
   });
 
   router.get("/payouts-summary", async (req, res) => {
-                                                      
     try {
       const result = await pool.query(
         `SELECT
-           COALESCE(SUM(amount), 0) AS total_payouts,
+           COALESCE(SUM(net_payout), 0) AS total_payouts,
+           COALESCE(SUM(gross_amount), 0) AS total_gross,
+           COALESCE(SUM(commission_deducted), 0) AS total_commission,
            COUNT(*) AS payout_count
          FROM seller_payouts`
       );
@@ -45,11 +46,9 @@ function createAdminRoutes(pool) {
          RETURNING *`,
         [payoutId]
       );
-
       if (result.rowCount === 0) {
         return res.status(404).json({ ok: false, error: "Payout not found" });
       }
-
       res.json({ ok: true, payout: result.rows[0] });
     } catch (err) {
       console.error("mark-paid error:", err);
