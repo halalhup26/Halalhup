@@ -249,17 +249,17 @@ function authHeaders(extra = {}) {
       msg.textContent = t("loading");
       tbody.innerHTML = "";
 
-      try {
-try {
+   try {
         const res = await fetchWithTimeout(`${API_BASE}/api/admin/payouts`, { headers: authHeaders() }, 12000);
         if (!res.ok) {
           const errText = await res.text().catch(() => "");
           throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 120) : ""}`);
-        }  
+        }
+
+        const data = await res.json();
+        const list = Array.isArray(data)
           ? data
-          : Array.isArray(data && data.payouts)
-            ? data.payouts
-            : [];
+          : (Array.isArray(data && data.payouts) ? data.payouts : []);
 
         if (!list.length) {
           msg.textContent = t("empty");
@@ -292,12 +292,12 @@ try {
 
         msg.textContent = "";
       } catch (e) {
-        msg.textContent =
-          e && e.name === "AbortError"
-            ? t("timeout")
-            : `${t("error")}: ${e && e.message ? e.message : "unknown"}`;
+        tbody.innerHTML = "";
+        msg.textContent = e && e.name === "AbortError"
+          ? t("timeout")
+          : `${t("error")}: ${e && e.message ? e.message : "unknown"}`;
       }
-    }
+    } 
 
     async function markPaid(payoutId) {
       const msg = document.getElementById("msg");
