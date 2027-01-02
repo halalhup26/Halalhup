@@ -266,7 +266,7 @@ const res = await fetchWithTimeout(`${API_BASE}/api/admin/payouts`, { headers: a
           `${API_BASE}/api/admin/mark-paid`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({ payoutId })
           },
           12000
