@@ -250,11 +250,12 @@ function authHeaders(extra = {}) {
       tbody.innerHTML = "";
 
       try {
-const res = await fetchWithTimeout(`${API_BASE}/api/admin/payouts`, { headers: authHeaders() }, 12000);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const data = await res.json();
-        const list = Array.isArray(data)
+try {
+        const res = await fetchWithTimeout(`${API_BASE}/api/admin/payouts`, { headers: authHeaders() }, 12000);
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          throw new Error(`HTTP ${res.status}${errText ? ": " + errText.slice(0, 120) : ""}`);
+        }  
           ? data
           : Array.isArray(data && data.payouts)
             ? data.payouts
