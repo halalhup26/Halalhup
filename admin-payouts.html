@@ -178,6 +178,16 @@
       setText("thAction", "action");
       loadPayouts();
     }
+    function getAdminKey() {
+  return localStorage.getItem("HALALHUB_ADMIN_KEY") || "";
+}
+
+function authHeaders(extra = {}) {
+  const key = getAdminKey();
+  return key
+    ? { ...extra, "x-admin-token": key, Authorization: `Bearer ${key}` }
+    : extra;
+}
 
     async function fetchWithTimeout(url, options = {}, ms = 12000) {
       const controller = new AbortController();
