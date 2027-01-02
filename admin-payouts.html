@@ -183,7 +183,12 @@
     function getAdminKey() {
   return localStorage.getItem("HALALHUB_ADMIN_KEY") || "";
 }
-
+function saveAdminKey() {
+  const el = document.getElementById("adminKeyInput");
+  if (!el) return;
+  localStorage.setItem("HALALHUB_ADMIN_KEY", el.value.trim());
+  loadPayouts();
+}
 function authHeaders(extra = {}) {
   const key = getAdminKey();
   return key
