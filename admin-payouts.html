@@ -13,7 +13,7 @@
     button { background: #0f766e; color: #fff; border: none; cursor: pointer; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .msg { padding: 10px; background: #eef2f7; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
-  .table-wrap {
+    .table-wrap {
   width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -21,16 +21,18 @@
 
 table {
   width: 100%;
-  min-width: 540px;
+  min-width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
 
 th, td {
   border: 1px solid #e2e8f0;
-  padding: 8px 6px;
+  padding: 6px 4px;
   text-align: left;
+  font-size: 12px;
   word-break: break-word;
+  overflow-wrap: anywhere;
   vertical-align: middle;
 }
 
@@ -39,19 +41,20 @@ th {
 }
 
 th:last-child, td:last-child {
-  width: 104px;
+  width: 78px;
   text-align: center;
 }
 
 td:last-child button {
   width: 100%;
-  padding: 7px 6px;
-  font-size: 12px;
+  padding: 6px 4px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
 .status {
   font-weight: bold;
+}
 }
   </style>
 </head>
