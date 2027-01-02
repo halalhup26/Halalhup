@@ -1,1 +1,4 @@
-
+User-agent: *
+Allow: /
+Disallow: /admin-payouts.html
+Sitemap: https://halalhup.onrender.com/sitemap.xml
