@@ -327,10 +327,16 @@ headers: authHeaders({ "Content-Type": "application/json" }),
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", () => {
       const refreshBtn = document.getElementById("refreshBtn");
       if (refreshBtn) refreshBtn.addEventListener("click", loadPayouts);
       renderLang();
+      if (getAdminKey()) {
+        loadPayouts();
+      } else {
+        const msg = document.getElementById("msg");
+        if (msg) msg.textContent = "Admin Key አስገብተህ Save Key በል።";
+      }
     });
-  </script>
 </body>
 </html>
