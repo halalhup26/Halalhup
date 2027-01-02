@@ -325,9 +325,7 @@ headers: authHeaders({ "Content-Type": "application/json" }),
             : `${t("error")}: ${e && e.message ? e.message : "unknown"}`;
       }
     }
-
-    document.addEventListener("DOMContentLoaded", () => {
-  document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", () => {
       const refreshBtn = document.getElementById("refreshBtn");
       if (refreshBtn) refreshBtn.addEventListener("click", loadPayouts);
       renderLang();
