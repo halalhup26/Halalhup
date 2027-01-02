@@ -200,12 +200,12 @@ td:last-child button {
       return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
     }
 
-    function renderLang() {
+  function renderLang() {
       const lang = getLang();
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
       const setText = (id, key) => {
         const el = document.getElementById(id);
-        if (el) el.textContent = t(key);
+        if (el) el.textContent = tKey(key);
       };
       setText("title", "title");
       setText("refreshBtn", "refresh");
@@ -214,8 +214,7 @@ td:last-child button {
       setText("thPaid", "paid");
       setText("thStatus", "status");
       setText("thAction", "action");
-      loadPayouts();
-    }
+      }
     function getAdminKey() {
   return localStorage.getItem("HALALHUB_ADMIN_KEY") || "";
 }
